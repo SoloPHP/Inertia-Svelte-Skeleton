@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Task\TaskRepository;
+use Doctrine\DBAL\Connection;
 use Solo\Inertia\Header;
 use Tests\TestCase;
 
@@ -234,6 +235,22 @@ final class TaskTest extends TestCase
         self::assertSame(404, $this->inertia('PATCH', '/tasks/999/toggle')->getStatusCode());
         // {id:\d+} does not match, so this is the router's 404
         self::assertSame(404, $this->inertia('GET', '/tasks/abc/edit')->getStatusCode());
+    }
+
+    public function testTaskDeletedDuringItsChangeIsA404ErrorPage(): void
+    {
+        $id = $this->createTask('Going');
+        $this->visit('/tasks');
+        // Another request deletes the task after the controller has found it
+        $this->app->container->get(Connection::class)->executeStatement(
+            'CREATE TRIGGER task_gone AFTER UPDATE ON tasks BEGIN DELETE FROM tasks WHERE id = OLD.id; END',
+        );
+
+        foreach (['/tasks/' . $id => ['title' => 'Gone'], "/tasks/$id/toggle" => null] as $uri => $data) {
+            $response = $this->inertia('PATCH', $uri, $data);
+            self::assertSame(404, $response->getStatusCode());
+            self::assertSame('Error', $this->page($response)['component']);
+        }
     }
 
     public function testFormWithoutTheXsrfTokenIsRefused(): void

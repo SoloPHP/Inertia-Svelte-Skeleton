@@ -15,6 +15,7 @@ use Psr\Log\LoggerInterface;
 use Solo\Application\Exception\RoutingException;
 use Solo\Inertia\Inertia;
 use Solo\Input\Exceptions\ValidationException;
+use Solo\Repository\RecordNotFoundException;
 use Throwable;
 
 /**
@@ -44,6 +45,9 @@ final readonly class ErrorMiddleware implements MiddlewareInterface
             return $this->invalid($request, $e);
         } catch (HttpException $e) {
             return $this->errorPage($request, $e->status);
+        } catch (RecordNotFoundException) {
+            // No row has the ID, such as a task deleted while the request was changing it
+            return $this->errorPage($request, 404);
         } catch (RoutingException $e) {
             // 404, 405 with its Allow header, 400 for a malformed route parameter
             return $e->applyTo($this->errorPage($request, $e->getStatusCode()));
