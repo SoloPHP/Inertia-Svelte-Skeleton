@@ -10,11 +10,13 @@ use Doctrine\DBAL\DriverManager;
 use Solo\Application\Config;
 use Solo\Contracts\Container\WritableContainerInterface;
 use Solo\Dotenv\Dotenv;
+use Solo\Repository\Database;
 
 /**
- * One Doctrine DBAL connection, shared by every repository, and the migrator.
- * SQLite by default, so a new project runs with no database server; set
- * DB_DRIVER and the DB_* variables in .env to move to MySQL or PostgreSQL.
+ * One Doctrine DBAL connection, the Database that every repository shares over
+ * it, and the migrator. SQLite by default, so a new project runs with no
+ * database server; set DB_DRIVER and the DB_* variables in .env to move to
+ * MySQL or PostgreSQL.
  */
 final class DatabaseServiceProvider
 {
@@ -39,6 +41,10 @@ final class DatabaseServiceProvider
                 ),
             };
         });
+
+        $container->set(Database::class, fn(WritableContainerInterface $c) => Database::fromDbal(
+            $c->get(Connection::class),
+        ));
 
         $container->set(Migrator::class, fn(WritableContainerInterface $c) => new Migrator(
             $c->get(Connection::class),

@@ -220,7 +220,7 @@ final class TaskTest extends TestCase
         self::assertSame('/tasks?done=0', $deleted->getHeaderLine('Location'));
         self::assertSame(['success' => 'Task "Toggle me" deleted.'], $this->page($this->follow($deleted))['flash']);
 
-        self::assertNull($this->app->container->get(TaskRepository::class)->read()->find($id));
+        self::assertNull($this->app->container->get(TaskRepository::class)->find($id));
     }
 
     public function testMissingTaskIsA404ErrorPage(): void
@@ -261,6 +261,6 @@ final class TaskTest extends TestCase
         $response = $this->inertia('POST', '/tasks', ['title' => 'Forged'], ['X-XSRF-TOKEN' => str_repeat('0', 64)]);
 
         self::assertSame(302, $response->getStatusCode());
-        self::assertSame([], $this->app->container->get(TaskRepository::class)->read()->findBy([]));
+        self::assertSame([], $this->app->container->get(TaskRepository::class)->all());
     }
 }

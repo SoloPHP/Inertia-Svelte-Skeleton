@@ -49,8 +49,8 @@ final readonly class TaskController
             'filters' => $input->query() + ['q' => '', 'done' => ''],
             // Left out of the page and loaded by the client right after it, in a second request
             'stats' => Inertia::defer(fn() => [
-                'total' => $this->tasks->read()->count([]),
-                'done' => $this->tasks->read()->count(['done' => true]),
+                'total' => $this->tasks->count(),
+                'done' => $this->tasks->where(['done' => true])->count(),
             ]),
             'urls' => [
                 'index' => $this->urls->generate('tasks.index'),
@@ -129,7 +129,7 @@ final readonly class TaskController
 
     private function find(string $id): Task
     {
-        return $this->tasks->read()->find((int) $id) ?? throw new NotFoundException();
+        return $this->tasks->find((int) $id) ?? throw new NotFoundException();
     }
 
     /**
@@ -139,14 +139,13 @@ final readonly class TaskController
      */
     private function page(TaskIndexInput $input): array
     {
-        $criteria = $input->criteria();
-        $pages = max(1, (int) ceil($this->tasks->read()->count($criteria) / self::PER_PAGE));
+        $matching = $this->tasks->where($input->criteria());
+        $pages = max(1, (int) ceil($matching->count() / self::PER_PAGE));
         // A page past the end, as after deleting the last task on it, shows the last one
         $page = min($input->page, $pages);
 
         return [
-            'data' => $this->resource->collection($this->tasks->read()->findBy(
-                $criteria,
+            'data' => $this->resource->collection($matching->all(
                 ['id' => 'DESC'],
                 limit: self::PER_PAGE,
                 offset: ($page - 1) * self::PER_PAGE,

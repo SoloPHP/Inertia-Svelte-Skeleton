@@ -5,37 +5,30 @@ declare(strict_types=1);
 namespace App\Task;
 
 use DateTimeImmutable;
-use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Types\Types;
-use LogicException;
+use Solo\Repository\MappedRepository;
 use Solo\Repository\Mapping;
-use Solo\Repository\Repository;
+use Solo\Repository\Type;
 
 /**
- * The `tasks` table. Repository gives the reads and writes; the subclass fixes
- * the mapping, so the container can inject a typed TaskRepository, and adds
- * what every write of a task needs: its timestamps.
+ * The `tasks` table. MappedRepository gives the reads and writes; the subclass
+ * names the mapping, so the container can inject a typed TaskRepository, and
+ * adds what every write of a task needs: its timestamps.
  *
- * @extends Repository<Task>
+ * @extends MappedRepository<Task>
  */
-final readonly class TaskRepository extends Repository
+final readonly class TaskRepository extends MappedRepository
 {
-    public function __construct(Connection $connection)
-    {
-        parent::__construct($connection, self::mapping());
-    }
-
     /** @return Mapping<Task> */
     public static function mapping(): Mapping
     {
         return new Mapping(
             table: 'tasks',
             columns: [
-                'id' => Types::INTEGER,
-                'title' => Types::STRING,
-                'done' => Types::BOOLEAN,
-                'created_at' => Types::DATETIME_IMMUTABLE,
-                'updated_at' => Types::DATETIME_IMMUTABLE,
+                'id' => Type::Integer,
+                'title' => Type::String,
+                'done' => Type::Boolean,
+                'created_at' => Type::DateTime,
+                'updated_at' => Type::DateTime,
             ],
             hydrate: self::hydrate(...),
         );
@@ -66,9 +59,8 @@ final readonly class TaskRepository extends Repository
     public function create(array $fields): Task
     {
         $now = new DateTimeImmutable();
-        $id = $this->insertGetId($fields + ['created_at' => $now, 'updated_at' => $now]);
 
-        return $this->read()->find($id) ?? throw new LogicException("Task $id is missing right after its insert");
+        return $this->insertAndFetch($fields + ['created_at' => $now, 'updated_at' => $now]);
     }
 
     /** @param array<string, mixed> $changes Only the fields to change */
@@ -78,8 +70,6 @@ final readonly class TaskRepository extends Repository
             return $task;
         }
 
-        $this->update($task->id, $changes + ['updated_at' => new DateTimeImmutable()]);
-
-        return $this->read()->find($task->id) ?? throw new LogicException("Task $task->id is missing after its update");
+        return $this->updateAndFetch($task->id, $changes + ['updated_at' => new DateTimeImmutable()]);
     }
 }

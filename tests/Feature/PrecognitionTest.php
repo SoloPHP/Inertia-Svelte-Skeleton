@@ -31,7 +31,7 @@ final class PrecognitionTest extends TestCase
             ['errors' => ['title' => 'The title must be at least 3 characters long.']],
             self::decode((string) $response->getBody()),
         );
-        self::assertSame([], $this->tasks()->read()->findBy([]));
+        self::assertSame([], $this->tasks()->all());
     }
 
     public function testValidFieldIsA204AndNothingIsSaved(): void
@@ -43,7 +43,7 @@ final class PrecognitionTest extends TestCase
         self::assertSame(204, $response->getStatusCode());
         self::assertSame('true', $response->getHeaderLine(Header::PRECOGNITION));
         self::assertSame('true', $response->getHeaderLine(Header::PRECOGNITION_SUCCESS));
-        self::assertSame([], $this->tasks()->read()->findBy([]));
+        self::assertSame([], $this->tasks()->all());
     }
 
     public function testOnlyTheFieldsAskedAboutCount(): void
@@ -73,7 +73,7 @@ final class PrecognitionTest extends TestCase
             ['errors' => ['title' => 'The title field is required.']],
             self::decode((string) $response->getBody()),
         );
-        self::assertSame('Old title', $this->tasks()->read()->find($id)?->title);
+        self::assertSame('Old title', $this->tasks()->find($id)?->title);
     }
 
     public function testRouteWithoutAnInputClassFailsInsteadOfRunning(): void
@@ -84,7 +84,7 @@ final class PrecognitionTest extends TestCase
         $response = $this->precognition('PATCH', "/tasks/$id/toggle", []);
 
         self::assertSame(500, $response->getStatusCode());
-        self::assertFalse($this->tasks()->read()->find($id)?->done);
+        self::assertFalse($this->tasks()->find($id)?->done);
     }
 
     public function testFormRoutesVaryByPrecognition(): void

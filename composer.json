@@ -13,7 +13,7 @@
   ],
   "require": {
     "php": "^8.4",
-    "doctrine/dbal": "^4.5",
+    "doctrine/dbal": "^4.6",
     "nyholm/psr7": "^1.8",
     "nyholm/psr7-server": "^1.1",
     "solophp/application": "^4.0.1",
@@ -24,7 +24,7 @@
     "solophp/inertia": "^2.0",
     "solophp/input": "^1.1",
     "solophp/logger": "^1.0",
-    "solophp/repository": "^1.1",
+    "solophp/repository": "^2.0.1",
     "solophp/router": "^4.1",
     "solophp/validator": "^4.2",
     "solophp/vite": "^1.0"
