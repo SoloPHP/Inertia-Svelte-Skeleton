@@ -22,11 +22,11 @@
     "solophp/dotenv": "^1.0",
     "solophp/http-emitter": "^1.0",
     "solophp/inertia": "^2.0",
-    "solophp/input": "^1.1",
+    "solophp/input": "^1.2",
     "solophp/logger": "^1.0",
     "solophp/repository": "^2.0.1",
     "solophp/router": "^4.1",
-    "solophp/validator": "^4.2",
+    "solophp/validator": "^4.4",
     "solophp/vite": "^1.0"
   },
   "require-dev": {
