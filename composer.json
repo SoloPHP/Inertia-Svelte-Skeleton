@@ -16,7 +16,7 @@
     "doctrine/dbal": "^4.6",
     "nyholm/psr7": "^1.8",
     "nyholm/psr7-server": "^1.1",
-    "solophp/application": "^4.0.1",
+    "solophp/application": "^4.1",
     "solophp/container": "^4.0",
     "solophp/contracts": "^1.8",
     "solophp/dotenv": "^1.0",
@@ -25,7 +25,7 @@
     "solophp/input": "^1.2",
     "solophp/logger": "^1.0",
     "solophp/repository": "^2.0.1",
-    "solophp/router": "^4.2",
+    "solophp/router": "^4.3",
     "solophp/validator": "^4.4",
     "solophp/vite": "^1.0"
   },
