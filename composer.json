@@ -20,7 +20,7 @@
     "solophp/container": "^4.1",
     "solophp/contracts": "^1.9",
     "solophp/dotenv": "^2.0",
-    "solophp/http-emitter": "^1.0",
+    "solophp/http-emitter": "^1.0.1",
     "solophp/inertia": "^2.1",
     "solophp/input": "^1.2",
     "solophp/logger": "^2.0",
