@@ -7,6 +7,7 @@ namespace App\Task;
 use DateTimeImmutable;
 use Solo\Repository\MappedRepository;
 use Solo\Repository\Mapping;
+use Solo\Repository\RecordNotFoundException;
 use Solo\Repository\Type;
 
 /**
@@ -71,5 +72,32 @@ final readonly class TaskRepository extends MappedRepository
         }
 
         return $this->updateAndFetch($task->id, $changes + ['updated_at' => new DateTimeImmutable()]);
+    }
+
+    /** @return array{total: int, done: int} */
+    public function stats(): array
+    {
+        /** @var array{total: int|numeric-string, done: int|numeric-string} $row */
+        $row = $this->db->fetchOne(
+            'SELECT COUNT(*) AS total, COUNT(CASE WHEN done THEN 1 END) AS done FROM tasks',
+        );
+
+        return ['total' => (int) $row['total'], 'done' => (int) $row['done']];
+    }
+
+    public function toggle(int $id): void
+    {
+        $this->db->transaction(function () use ($id): void {
+            // Invert the current value in SQL so concurrent toggles cannot overwrite one another.
+            $changed = $this->db->execute(
+                'UPDATE tasks SET done = NOT done, updated_at = ? WHERE id = ?',
+                [new DateTimeImmutable(), $id],
+                [Type::DateTime, Type::Integer],
+            );
+            // As with change(), a row removed by an update trigger counts as missing.
+            if ($changed === 0 || !$this->where(['id' => $id])->exists()) {
+                throw new RecordNotFoundException('tasks', $id);
+            }
+        });
     }
 }

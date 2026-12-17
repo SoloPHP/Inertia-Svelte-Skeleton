@@ -1,16 +1,25 @@
 <script>
     import { Link, useForm } from '@inertiajs/svelte'
+    import { untrack } from 'svelte'
+    import TaskTitle from '../../Components/TaskTitle.svelte'
+    import { taskChanged } from '../../taskUpdates'
 
     let { task, urls } = $props()
 
-    // Precognitive, as on the task list: the title is checked against the server's rules
-    // while the user types. It starts from the task as the server sent it
-    const form = useForm('patch', () => task.urls.update, () => ({ title: task.title, done: task.done }))
+    // Send only edits so changing a title leaves another tab's toggle intact.
+    const initial = untrack(() => ({ title: task.title, done: task.done }))
+    const form = useForm('patch', () => task.urls.update, initial)
+        .transform(data => Object.fromEntries(Object.entries(data).filter(([key, value]) => value !== initial[key])))
         .setValidationTimeout(400)
 
     function save(event) {
         event.preventDefault()
-        form.submit()
+        form.submit({
+            onSuccess(page) {
+                if (page.flash.error) form.defaults(initial)
+                taskChanged(page)
+            },
+        })
     }
 </script>
 
@@ -21,21 +30,7 @@
 <h1>Edit task</h1>
 
 <form class="card stack" onsubmit={save} novalidate>
-    <div>
-        <label for="title">Title</label>
-        <input
-            id="title"
-            bind:value={form.title}
-            oninput={() => form.validate('title')}
-            aria-invalid={form.errors.title ? 'true' : undefined}
-            aria-describedby={form.errors.title ? 'title-error' : undefined}
-        >
-        {#if form.errors.title}
-            <p class="field-error" id="title-error">{form.errors.title}</p>
-        {:else if form.validating}
-            <p class="field-hint">Checking…</p>
-        {/if}
-    </div>
+    <TaskTitle {form} label="Title" />
 
     <label class="checkbox">
         <input type="checkbox" bind:checked={form.done}>

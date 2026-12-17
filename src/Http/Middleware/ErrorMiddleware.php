@@ -113,11 +113,16 @@ final readonly class ErrorMiddleware implements MiddlewareInterface
 
     private function log(Throwable $e, ServerRequestInterface $request): void
     {
-        $this->logger->error('{method} {path}: {exception}', [
-            'method' => $request->getMethod(),
-            'path' => $request->getUri()->getPath(),
-            'exception' => $e,
-        ]);
+        try {
+            $this->logger->error('{method} {path}: {exception}', [
+                'method' => $request->getMethod(),
+                'path' => $request->getUri()->getPath(),
+                'exception' => $e,
+            ]);
+        } catch (Throwable $failure) {
+            // An unwritable application log must not prevent the error response.
+            error_log(sprintf('Failed to log %s: %s', $e::class, $failure->getMessage()));
+        }
     }
 
     private function plain(int $status, string $text): ResponseInterface

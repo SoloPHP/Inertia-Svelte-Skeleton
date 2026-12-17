@@ -1,21 +1,28 @@
 <script>
     import { Deferred, Link, router, useForm } from '@inertiajs/svelte'
     import { untrack } from 'svelte'
+    import TaskTitle from '../../Components/TaskTitle.svelte'
+    import { taskChanged } from '../../taskUpdates'
 
     let { tasks, filters, stats, urls } = $props()
 
     // After an action the server redirects back here: reload only what it changes, with the stats in
     // the same response rather than in a deferred request of their own
-    const reload = { only: ['tasks', 'stats'], preserveScroll: true }
+    const reload = { only: ['tasks', 'stats'], preserveScroll: true, onSuccess: taskChanged }
 
     // A method and a URL make the form precognitive: form.validate('title') checks the field
     // against the server's rules while the user types, without saving anything. On submit,
     // a failed post brings the server's messages back to form.errors too
-    const form = useForm('post', () => urls.store, { title: '' }).setValidationTimeout(400)
+    const form = useForm('post', () => urls.store, () => ({ title: '' })).setValidationTimeout(400)
 
     function create(event) {
         event.preventDefault()
-        form.submit({ ...reload, onSuccess: () => form.reset() })
+        form.submit({
+            ...reload,
+            onFlash(flash) {
+                if (flash.success) form.reset()
+            },
+        })
     }
 
     // Filters are a partial reload: the server resolves only these props, not the deferred stats.
@@ -40,7 +47,9 @@
         }, 250)
     }
 
-    function toggle(task) {
+    function toggle(event, task) {
+        // Keep the server's value if the request fails or the CSRF token has expired.
+        event.preventDefault()
         router.patch(task.urls.toggle, {}, reload)
     }
 
@@ -66,23 +75,9 @@
 </div>
 
 <form class="card" onsubmit={create} novalidate>
-    <label for="title">New task</label>
-    <div class="row">
-        <input
-            id="title"
-            bind:value={form.title}
-            oninput={() => form.validate('title')}
-            placeholder="What needs doing?"
-            aria-invalid={form.errors.title ? 'true' : undefined}
-            aria-describedby={form.errors.title ? 'title-error' : undefined}
-        >
+    <TaskTitle {form} label="New task" placeholder="What needs doing?">
         <button type="submit" disabled={form.processing}>Add</button>
-    </div>
-    {#if form.errors.title}
-        <p class="field-error" id="title-error">{form.errors.title}</p>
-    {:else if form.validating}
-        <p class="field-hint">Checking…</p>
-    {/if}
+    </TaskTitle>
 </form>
 
 <div class="filters">
@@ -107,7 +102,12 @@
     <ul class="card tasks">
         {#each tasks.data as task (task.id)}
             <li class:done={task.done}>
-                <input type="checkbox" checked={task.done} onchange={() => toggle(task)} aria-label="Done: {task.title}">
+                <input
+                    type="checkbox"
+                    checked={task.done}
+                    onclick={event => toggle(event, task)}
+                    aria-label="Done: {task.title}"
+                >
                 <span class="task-title">{task.title}</span>
                 <Link href={task.urls.edit} class="action">Edit</Link>
                 <button type="button" class="action danger" onclick={() => destroy(task)}>Delete</button>

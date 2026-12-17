@@ -1,6 +1,8 @@
 parameters:
     level: max
     paths:
+        - bin/key
+        - bin/migrate
         - bootstrap
         - config
         - database

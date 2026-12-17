@@ -2,7 +2,7 @@
 
 A starting point for a single-page application built from [SoloPHP](https://github.com/SoloPHP) packages, [Inertia.js 3](https://inertiajs.com) and [Svelte 5](https://svelte.dev).
 
-Routing, controllers, validation and the database stay on the server, as in a classic application; the pages are Svelte components, and Inertia moves between them without full page loads. There is no API to design. The skeleton has one module, a task list with forms that are validated by the server's rules while the user types and show their errors after a redirect back, a redirect with a message, filters that reload part of the page, and props that load after the page. It runs on SQLite, so there is no database server to set up first.
+The server handles routing, validation and storage. Svelte renders the pages. The example task list includes live updates across tabs, server-side form validation as you type, flash messages, filters, pagination and deferred statistics. It uses SQLite by default.
 
 ## Requirements
 
@@ -25,13 +25,23 @@ composer serve   # http://127.0.0.1:8000
 npm run dev      # the Vite dev server, with hot module replacement
 ```
 
-Open http://127.0.0.1:8000. While `npm run dev` runs, the pages load their scripts from Vite; without it, from the last `npm run build`.
+Open http://127.0.0.1:8000. While `npm run dev` runs, the pages load their scripts from Vite. Otherwise they use the last `npm run build`.
+
+## Live updates and large IDs
+
+The skeleton uses `solophp/inertia` 2.1 with the Inertia.js 3.11 Svelte client. When upgrading an existing checkout, run `composer update`, `npm install` and `npm run build` together.
+
+Open `/tasks` in two tabs on the same origin. Filter one tab to show only unfinished tasks, then mark a task as done in the other tab. The filtered list and its counters refresh together, and each tab keeps its own filters. Editing a task sends only the changed fields.
+
+`TaskController::index()` declares `tasks` and `stats` as [live props](https://laravel.com/inertia/docs/live-props). The first visit still defers `stats`. After a successful write, `resources/js/taskUpdates.js` sends a `changed` event over `BroadcastChannel`. Each listening tab fetches its own data in a partial reload. This example works within a browser. For updates across devices, replace the transport and publish events from the server.
+
+New projects enable [big integer support](https://laravel.com/inertia/docs/big-integers) in `.env.example`. Existing projects can opt in with `INERTIA_PRESERVE_BIG_INTEGERS=true`. The client receives integers outside JavaScript's safe range as native `bigint` values. Smaller IDs remain numbers. Use the supplied task URLs or `String(task.id)` to keep every digit.
 
 ## What is inside
 
 | Package | Role here | Where |
 |---|---|---|
-| [solophp/inertia](https://solophp.github.io/Inertia/) | Pages, redirects with errors and messages, deferred and once props, the Inertia protocol | `InertiaServiceProvider`, controllers, `config/middleware.php` |
+| [solophp/inertia](https://solophp.github.io/Inertia/) | Pages, redirects, validation errors, flash messages, deferred, once and live props | `InertiaServiceProvider`, controllers, `config/middleware.php` |
 | [@inertiajs/svelte](https://inertiajs.com/docs/v3) | The client: pages, links, forms, partial reloads | `resources/js` |
 | [Svelte 5](https://svelte.dev) and [Vite](https://vite.dev) | Components with runes, the dev server and the build | `resources/js`, `vite.config.js` |
 | [solophp/vite](https://github.com/SoloPHP/Vite) | The script and style tags of the build or the dev server, and the asset version | `InertiaServiceProvider`, `resources/views/app.php` |
@@ -57,6 +67,8 @@ public/index.php              front controller, and the router of `composer serv
 resources/
   views/app.php               the HTML document of a first visit
   js/app.js                   the client's entry point
+  js/taskUpdates.js           live updates between task lists in different tabs
+  js/Components/TaskTitle.svelte  shared title field with live validation
   js/Layouts/AppLayout.svelte the layout every page gets: navigation and messages
   js/Pages/                   one Svelte component per page: Home, Error, Tasks/Index, Tasks/Edit
   css/app.css
@@ -96,10 +108,11 @@ For a form, add an input class with `#[Validate]` rules and redirect from the ha
 | Variable | Default | |
 |---|---|---|
 | `APP_NAME` | `Solo` | shared with every page as `app.name` |
-| `APP_ENV` | `production` | `production` caches the routes in `storage/cache/routes.php` |
+| `APP_ENV` | `production` | `production` caches routes in `storage/cache/routes.php` and ignores `public/hot` |
 | `APP_DEBUG` | `false` | exception details instead of the error page |
 | `APP_KEY` | | signs the cookie of errors and messages; `composer key` makes one |
 | `APP_TIMEZONE` | `UTC` | |
+| `INERTIA_PRESERVE_BIG_INTEGERS` | `false` | `.env.example` sets this to `true` for new projects |
 | `LOG_FILE`, `LOG_LEVEL` | `storage/logs/app.log`, `warning` | |
 | `DB_DRIVER`, `DB_PATH` | `pdo_sqlite`, `storage/database/app.sqlite` | `pdo_mysql` and `pdo_pgsql` take `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` |
 

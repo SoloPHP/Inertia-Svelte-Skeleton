@@ -12,17 +12,31 @@ declare(strict_types=1);
  */
 
 $file = dirname(__DIR__) . '/.env';
-$env = is_file($file) ? (string) file_get_contents($file) : '';
-
-if (!in_array('--force', $argv, true) && preg_match('/^APP_KEY=\S/m', $env) === 1) {
-    echo "APP_KEY is set already.\n";
-    exit(0);
+$env = file_exists($file) ? file_get_contents($file) : '';
+if ($env === false) {
+    fwrite(STDERR, "Cannot read .env\n");
+    exit(1);
 }
 
-$line = 'APP_KEY=' . bin2hex(random_bytes(32));
-$env = preg_match('/^APP_KEY=.*$/m', $env) === 1
-    ? (string) preg_replace('/^APP_KEY=.*$/m', $line, $env, 1)
-    : rtrim($env) . "\n$line\n";
+// create-project runs this before installing the dotenv package. Like dotenv, use the last assignment.
+$pattern = '/^(?:\xEF\xBB\xBF)?[ \t]*(?:export[ \t]+)?APP_KEY[ \t]*=([^\r\n]*)/m';
+preg_match_all($pattern, $env, $matches, PREG_OFFSET_CAPTURE);
+$key = bin2hex(random_bytes(32));
+if ($matches[1] !== []) {
+    [$value, $offset] = end($matches[1]);
+    $empty = preg_match('/^[ \t]*(?:""|\'\')?(?:[ \t]+#.*)?$/', rtrim($value)) === 1;
+    if (!$empty && !in_array('--force', $argv ?? [], true)) {
+        echo "APP_KEY is set already.\n";
+        exit(0);
+    }
 
-file_put_contents($file, $env);
+    $env = substr_replace($env, $key, $offset, strlen($value));
+} else {
+    $env .= ($env === '' || str_ends_with($env, "\n") ? '' : "\n") . "APP_KEY=$key\n";
+}
+
+if (file_put_contents($file, $env, LOCK_EX) !== strlen($env)) {
+    fwrite(STDERR, "Cannot write .env\n");
+    exit(1);
+}
 echo "APP_KEY generated in .env\n";

@@ -29,8 +29,6 @@ final readonly class Migrator
     /** @return list<string> The migrations applied by this call */
     public function run(): array
     {
-        $this->createTableIfMissing();
-
         $applied = [];
         foreach ($this->pending() as $name => $file) {
             $migration = require $file;
@@ -51,12 +49,14 @@ final readonly class Migrator
     {
         $this->createTableIfMissing();
 
-        $applied = $this->connection->fetchFirstColumn('SELECT name FROM ' . self::TABLE);
+        /** @var list<string> $names */
+        $names = $this->connection->fetchFirstColumn('SELECT name FROM ' . self::TABLE);
+        $applied = array_fill_keys($names, true);
 
         $pending = [];
         foreach (glob($this->directory . '/*.php') ?: [] as $file) {
             $name = basename($file, '.php');
-            if (!in_array($name, $applied, true)) {
+            if (!isset($applied[$name])) {
                 $pending[$name] = $file;
             }
         }

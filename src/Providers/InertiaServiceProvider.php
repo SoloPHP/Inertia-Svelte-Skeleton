@@ -33,7 +33,9 @@ final class InertiaServiceProvider
         $container->set(Vite::class, function (WritableContainerInterface $c): Vite {
             $public = $c->get(Config::class)->basePath . '/public';
 
-            return new Vite("$public/build/.vite/manifest.json", '/build/', "$public/hot");
+            $production = Dotenv::string('APP_ENV', 'production') === 'production';
+
+            return new Vite("$public/build/.vite/manifest.json", '/build/', $production ? null : "$public/hot");
         });
 
         $container->set(Inertia::class, function (WritableContainerInterface $c): Inertia {
@@ -48,6 +50,7 @@ final class InertiaServiceProvider
                 version: $vite->version(),
                 flash: new CookieFlashStore(Dotenv::required('APP_KEY')),
                 logger: $c->get(LoggerInterface::class),
+                preserveBigIntegers: Dotenv::bool('INERTIA_PRESERVE_BIG_INTEGERS'),
             );
         });
 

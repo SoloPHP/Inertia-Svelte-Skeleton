@@ -25,6 +25,7 @@
         <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_DEBUG" value="false" force="true"/>
         <env name="APP_KEY" value="testing-key-of-at-least-thirty-two-bytes" force="true"/>
+        <env name="INERTIA_PRESERVE_BIG_INTEGERS" value="true" force="true"/>
         <env name="DB_DRIVER" value="pdo_sqlite" force="true"/>
         <env name="DB_PATH" value=":memory:" force="true"/>
         <env name="LOG_FILE" value="storage/logs/testing.log" force="true"/>

@@ -44,17 +44,13 @@ final readonly class TaskController
         $input = $this->inputs->fromQuery(TaskIndexInput::class, $request);
 
         return $this->inertia->render($request, $response, 'Tasks/Index', [
-            // A Closure runs only when the response sends its prop: the request for the stats skips the list
-            'tasks' => fn() => $this->page($input),
+            // Both props refresh together when another tab changes a task.
+            'tasks' => Inertia::live(fn() => $this->page($input), on: 'changed', channel: 'tasks'),
             'filters' => $input->query() + ['q' => '', 'done' => ''],
-            // Left out of the page and loaded by the client right after it, in a second request
-            'stats' => Inertia::defer(fn() => [
-                'total' => $this->tasks->count(),
-                'done' => $this->tasks->where(['done' => true])->count(),
-            ]),
+            'stats' => Inertia::defer($this->tasks->stats(...))->live(on: 'changed', channel: 'tasks'),
             'urls' => [
-                'index' => $this->urls->generate('tasks.index'),
-                'store' => $this->urls->generate('tasks.store'),
+                'index' => fn() => $this->urls->generate('tasks.index'),
+                'store' => fn() => $this->urls->generate('tasks.store'),
             ],
         ]);
     }
@@ -106,8 +102,7 @@ final readonly class TaskController
         ResponseInterface $response,
         array $params,
     ): ResponseInterface {
-        $task = $this->find($params['id']);
-        $this->tasks->change($task, ['done' => !$task->done]);
+        $this->tasks->toggle(self::taskId($params['id']));
 
         // Back to the list as it was: same filters, same page
         return $this->inertia->back($request, $response, fallback: $this->urls->generate('tasks.index'));
@@ -120,7 +115,9 @@ final readonly class TaskController
         array $params,
     ): ResponseInterface {
         $task = $this->find($params['id']);
-        $this->tasks->delete($task->id);
+        if ($this->tasks->delete($task->id) === 0) {
+            throw new NotFoundException();
+        }
 
         return $this->inertia->back($request, $response, fallback: $this->urls->generate('tasks.index'), flash: [
             'success' => "Task \"$task->title\" deleted.",
@@ -129,7 +126,15 @@ final readonly class TaskController
 
     private function find(string $id): Task
     {
-        return $this->tasks->find((int) $id) ?? throw new NotFoundException();
+        return $this->tasks->findOrFail(self::taskId($id));
+    }
+
+    private static function taskId(string $id): int
+    {
+        // A cast alone would silently turn an oversized route parameter into PHP_INT_MAX.
+        $value = filter_var(ltrim($id, '0') ?: '0', FILTER_VALIDATE_INT);
+
+        return $value === false ? throw new NotFoundException() : $value;
     }
 
     /**

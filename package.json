@@ -9,10 +9,10 @@
     "build": "vite build"
   },
   "devDependencies": {
-    "@inertiajs/svelte": "^3.9.1",
-    "@inertiajs/vite": "^3.9.1",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "svelte": "^5.57.3",
-    "vite": "^8.3.5"
+    "@inertiajs/svelte": "^3.11.0",
+    "@inertiajs/vite": "^3.11.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.61.1",
+    "vite": "^8.4.4"
   }
 }

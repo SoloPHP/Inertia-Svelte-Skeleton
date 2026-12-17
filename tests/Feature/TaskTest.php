@@ -81,6 +81,89 @@ final class TaskTest extends TestCase
         self::assertArrayNotHasKey('tasks', self::props($stats));
     }
 
+    public function testLiveRefreshKeepsTheFilterAndCountsAllTasks(): void
+    {
+        $listener = ['listeners' => [[
+            'channel' => ['name' => 'tasks', 'type' => 'public'],
+            'events' => ['changed'],
+        ]]];
+        $url = '/tasks?done=0';
+        $index = $this->htmlPage($this->visit($url));
+        self::assertSame(['tasks' => $listener, 'stats' => $listener], $index['liveProps']);
+        self::assertArrayNotHasKey('stats', self::props($index));
+
+        $headers = [Header::PARTIAL_COMPONENT => 'Tasks/Index', Header::PARTIAL_DATA => 'tasks,stats'];
+        $empty = $this->page($this->inertia('GET', $url, headers: $headers));
+        self::assertSame(['total' => 0, 'done' => 0], self::props($empty)['stats']);
+
+        $this->createTask('Still open');
+        $this->createTask('Finished', done: true);
+        $updated = $this->page($this->inertia('GET', $url, headers: $headers));
+        self::assertSame(['errors', 'tasks', 'stats'], array_keys(self::props($updated)));
+        self::assertSame(['Still open'], self::titles($updated));
+        self::assertSame(['total' => 2, 'done' => 1], self::props($updated)['stats']);
+        self::assertSame($index['liveProps'], $updated['liveProps']);
+    }
+
+    public function testLargeIdSurvivesFirstVisitAndPartialReload(): void
+    {
+        $id = 9_007_199_254_740_993;
+        $this->app->container->get(TaskRepository::class)->create(['id' => $id, 'title' => 'Large ID']);
+
+        $index = $this->htmlPage($this->visit('/tasks'));
+        $partial = $this->page($this->inertia('GET', '/tasks', headers: [
+            Header::PARTIAL_COMPONENT => 'Tasks/Index',
+            Header::PARTIAL_DATA => 'tasks',
+        ]));
+        foreach ([$index, $partial] as $page) {
+            self::assertTrue($page['preserveBigIntegers']);
+            $data = self::tasks($page)['data'];
+            self::assertIsArray($data);
+            self::assertIsArray($data[0]);
+            self::assertSame(['$bigint' => (string) $id], $data[0]['id']);
+            self::assertIsArray($data[0]['urls']);
+            self::assertSame("/tasks/$id/edit", $data[0]['urls']['edit']);
+        }
+
+        $this->inertia('PATCH', "/tasks/$id/toggle");
+        $edit = $this->page($this->inertia('GET', "/tasks/$id/edit"));
+        $task = self::props($edit)['task'];
+        self::assertIsArray($task);
+        self::assertSame(['$bigint' => (string) $id], $task['id']);
+        self::assertTrue($task['done']);
+    }
+
+    public function testOversizedIdCannotModifyTheLargestId(): void
+    {
+        $tasks = $this->app->container->get(TaskRepository::class);
+        $tasks->create(['id' => PHP_INT_MAX, 'title' => 'Keep me']);
+        $this->visit('/tasks');
+        $url = '/tasks/' . PHP_INT_MAX . '0';
+
+        self::assertSame(404, $this->inertia('GET', "$url/edit")->getStatusCode());
+        self::assertSame(404, $this->inertia('PATCH', "$url/toggle")->getStatusCode());
+        self::assertSame(404, $this->inertia('DELETE', $url)->getStatusCode());
+        self::assertFalse($tasks->findOrFail(PHP_INT_MAX)->done);
+    }
+
+    public function testBigIntegerConversionCanBeDisabledForExistingClients(): void
+    {
+        $id = 9_007_199_254_740_993;
+        $this->app->container->get(TaskRepository::class)->create(['id' => $id, 'title' => 'Original format']);
+        $previous = $_ENV['INERTIA_PRESERVE_BIG_INTEGERS'];
+        $_ENV['INERTIA_PRESERVE_BIG_INTEGERS'] = 'false';
+        try {
+            $page = $this->page($this->inertia('GET', "/tasks/$id/edit"));
+        } finally {
+            $_ENV['INERTIA_PRESERVE_BIG_INTEGERS'] = $previous;
+        }
+
+        self::assertArrayNotHasKey('preserveBigIntegers', $page);
+        $task = self::props($page)['task'];
+        self::assertIsArray($task);
+        self::assertSame($id, $task['id']);
+    }
+
     public function testFiltersArePartialReloads(): void
     {
         $this->createTask('Write the docs');
@@ -204,6 +287,19 @@ final class TaskTest extends TestCase
         $page = $this->page($this->follow($redirect));
         self::assertSame('Tasks/Edit', $page['component']);
         self::assertSame(['title' => 'The title field is required.'], self::props($page)['errors']);
+    }
+
+    public function testPartialEditPreservesAConcurrentToggle(): void
+    {
+        $id = $this->createTask('Old title');
+        $this->visit("/tasks/$id/edit");
+        $this->inertia('PATCH', "/tasks/$id/toggle");
+        $saved = $this->inertia('PATCH', "/tasks/$id", ['title' => 'New title']);
+        self::assertSame(303, $saved->getStatusCode());
+
+        $task = $this->app->container->get(TaskRepository::class)->findOrFail($id);
+        self::assertTrue($task->done);
+        self::assertSame('New title', $task->title);
     }
 
     public function testToggleAndDeleteGoBackToTheListAsItWas(): void
