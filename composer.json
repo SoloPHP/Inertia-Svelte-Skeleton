@@ -18,7 +18,7 @@
     "nyholm/psr7-server": "^1.1",
     "solophp/application": "^4.1",
     "solophp/container": "^4.1",
-    "solophp/contracts": "^1.9",
+    "solophp/contracts": "^1.9.1",
     "solophp/dotenv": "^2.0.1",
     "solophp/http-emitter": "^1.0.1",
     "solophp/inertia": "^2.1",
