@@ -1,5 +1,7 @@
 # Solo Inertia Svelte Skeleton
 
+[![CI](https://github.com/SoloPHP/Inertia-Svelte-Skeleton/actions/workflows/ci.yml/badge.svg)](https://github.com/SoloPHP/Inertia-Svelte-Skeleton/actions/workflows/ci.yml)
+
 A starting point for a single-page application built from [SoloPHP](https://github.com/SoloPHP) packages, [Inertia.js 3](https://inertiajs.com) and [Svelte 5](https://svelte.dev).
 
 The server handles routing, validation and storage. Svelte renders the pages. The example task list includes live updates across tabs, server-side form validation as you type, flash messages, filters, pagination and deferred statistics. It uses SQLite by default.
