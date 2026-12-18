@@ -27,7 +27,7 @@
     "solophp/repository": "^2.0.1",
     "solophp/router": "^4.3",
     "solophp/validator": "^4.4",
-    "solophp/vite": "^1.0"
+    "solophp/vite": "^1.0.1"
   },
   "require-dev": {
     "phpstan/phpstan": "^2.4",
