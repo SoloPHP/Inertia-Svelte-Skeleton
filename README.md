@@ -29,6 +29,16 @@ npm run dev      # the Vite dev server, with hot module replacement
 
 Open http://127.0.0.1:8000. While `npm run dev` runs, the pages load their scripts from Vite. Otherwise they use the last `npm run build`.
 
+## Optional authentication
+
+The home and task pages are public. To add password sign-in, install [solophp/auth](https://solophp.github.io/Auth/).
+
+```bash
+composer require "solophp/auth:^1.0"
+```
+
+Follow [Authentication with Inertia and Svelte](https://solophp.github.io/guide/inertia-authentication.html) to build a Svelte login form, protect `/account` with PSR-15 middleware and sign out. The example uses SQLite for accounts and Redis for login attempts and sessions. The browser keeps the session secret in an HttpOnly cookie.
+
 ## Live updates and large IDs
 
 The skeleton uses `solophp/inertia` 2.1 with the Inertia.js 3.11 Svelte client. When upgrading an existing checkout, run `composer update`, `npm install` and `npm run build` together.
@@ -94,7 +104,7 @@ tests/Feature/                requests through the whole application, as the bro
 4. While the user types, the form asks the server to validate a field with a Precognition request. `PrecognitionMiddleware`, on the task routes, checks it with the input class the route names, such as `->attribute('input', TaskStoreInput::class)`, and never runs the handler: the answer is a `204` or a `422` with the field's message.
 5. `InertiaMiddleware` keeps the protocol for every response: a client built from older assets gets a `409` and reloads the page, and a redirect after a `PATCH` or `DELETE` becomes a `303`, so the browser follows it with a GET.
 
-Errors and messages cross the redirect in a cookie signed with `APP_KEY`, so there is no session to configure.
+Errors and messages cross the redirect in a cookie signed with `APP_KEY`. The starter's CSRF middleware checks form submissions independently of any login session.
 
 ## Adding a page
 
@@ -141,4 +151,4 @@ The tests do not need a build: they use a manifest of their own in `tests/Fixtur
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Release history is in the [changelog](CHANGELOG.md).

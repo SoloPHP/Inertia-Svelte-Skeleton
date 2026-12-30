@@ -101,7 +101,7 @@
 {:else}
     <ul class="card tasks">
         {#each tasks.data as task (task.id)}
-            <li class:done={task.done}>
+            <li class={{ done: task.done }}>
                 <input
                     type="checkbox"
                     checked={task.done}

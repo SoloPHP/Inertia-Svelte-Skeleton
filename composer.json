@@ -37,7 +37,8 @@
   "suggest": {
     "ext-pdo_sqlite": "For the default SQLite database",
     "ext-pdo_mysql": "To run on MySQL or MariaDB",
-    "ext-pdo_pgsql": "To run on PostgreSQL"
+    "ext-pdo_pgsql": "To run on PostgreSQL",
+    "solophp/auth": "Verify passwords, limit login attempts and protect Inertia pages with revocable sessions"
   },
   "autoload": {
     "psr-4": {
